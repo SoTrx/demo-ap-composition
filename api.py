@@ -22,7 +22,7 @@ from generated.ap_management.models.analytical_pattern import AnalyticalPattern
 from generated.ap_management.models.compose_payload import ComposePayload
 from generated.ap_management.models.plan_payload import PlanPayload
 from generated.ap_management.models.suggested_parameter import SuggestedParameter
-from utils import list_ap_files, list_dataset_files, load_ap_json
+from utils import dataset_summary, list_ap_files, list_dataset_files, load_ap_json
 
 AP_MANAGEMENT_SERVICE_URL = getenv(
     "AP_MANAGEMENT_SERVICE_URL", "http://ap-management:5000")
@@ -213,6 +213,35 @@ async def _seed_if_missing(
                    collection, item_id, resp.status_code, resp.text)
     else:
         _log.info("Seeded %s %s into moma-management", collection, item_id)
+
+
+# The demo's own APs and datasets (assets/) are seeded into moma on first visit
+# unless this is off. Turn it off against a moma whose catalogue is curated
+# elsewhere: the demo APs would sit next to it, and the planner could pick one
+# whose operator is not deployed.
+SEED_DEMO_CATALOG = getenv("SEED_DEMO_CATALOG", "true").strip().lower() not in (
+    "0", "false", "no", "off")
+
+
+def list_moma_datasets() -> list[dict]:
+    """Every dataset registered in moma, as ``utils.dataset_summary`` entries.
+
+    The planner can only use datasets moma knows, so this, not ``assets/datasets``,
+    is what the dataset picker offers."""
+    base = f"{MOMA_MANAGEMENT_SERVICE_URL.rstrip('/')}/api/v1/datasets/"
+    results, page = [], 1
+    with httpx.Client(timeout=30) as client:
+        while True:
+            resp = client.get(base, params={"page": page, "pageSize": 100})
+            resp.raise_for_status()
+            body = resp.json()
+            for ds in body.get("datasets", []):
+                entry = dataset_summary(ds.get("nodes", []))
+                if entry:
+                    results.append(entry)
+            if page * body.get("pageSize", 100) >= body.get("total", 0):
+                return sorted(results, key=lambda d: d["name"].lower())
+            page += 1
 
 
 async def seed_aps_to_moma() -> None:

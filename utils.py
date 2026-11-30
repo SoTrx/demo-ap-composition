@@ -77,20 +77,27 @@ def list_dataset_files() -> list[dict]:
                 nodes = json.load(f).get("nodes", [])
         except Exception:
             continue
-        root = next((n for n in nodes if _DATASET_ROOT_LABEL in n.get("labels", [])), None)
-        if not root:
-            continue
-        props = root.get("properties", {}) or {}
-        kinds = list(dict.fromkeys(
-            lbl for n in nodes for lbl in n.get("labels", []) if lbl != _DATASET_ROOT_LABEL))
-        results.append({
-            "name": props.get("name") or path.stem,
-            "path": str(path),
-            "id": str(root["id"]),
-            "kinds": kinds,
-            "description": props.get("description") or "",
-        })
+        entry = dataset_summary(nodes, fallback_name=path.stem)
+        if entry:
+            results.append({**entry, "path": str(path)})
     return results
+
+
+def dataset_summary(nodes: list[dict], fallback_name: str = "") -> dict | None:
+    """``{"name", "id", "kinds", "description"}`` for a dataset graph, or ``None``
+    when it has no ``sc:Dataset`` root node."""
+    root = next((n for n in nodes if _DATASET_ROOT_LABEL in n.get("labels", [])), None)
+    if not root:
+        return None
+    props = root.get("properties", {}) or {}
+    kinds = list(dict.fromkeys(
+        lbl for n in nodes for lbl in n.get("labels", []) if lbl != _DATASET_ROOT_LABEL))
+    return {
+        "name": props.get("name") or fallback_name or str(root["id"]),
+        "id": str(root["id"]),
+        "kinds": kinds,
+        "description": props.get("description") or "",
+    }
 
 
 def _param_name(expr: str) -> str:

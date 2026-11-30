@@ -9,8 +9,10 @@ from kiota_abstractions.api_error import APIError
 from api import (
     AP_EXECUTOR_EXECUTE_URL,
     EXECUTION_ENABLED,
+    SEED_DEMO_CATALOG,
     compose_aps,
     execute_ap,
+    list_moma_datasets,
     plan_ap,
     seed_aps_to_moma,
     seed_datasets_to_moma,
@@ -34,6 +36,8 @@ TITLE = "Analytical Pattern Explorer"
 @st.cache_resource
 def _warmup_moma() -> None:
     # The planner resolves both AP ids and dataset_ids through moma.
+    if not SEED_DEMO_CATALOG:
+        return
     asyncio.run(seed_aps_to_moma())
     asyncio.run(seed_datasets_to_moma())
 
@@ -108,7 +112,16 @@ def _is_valid_ap(sel: str) -> bool:
     return sel != _PLACEHOLDER and sel not in _headers
 
 
-_DATASET_BY_NAME = {d["name"]: d for d in list_dataset_files()}
+@st.cache_data(ttl=60, show_spinner=False)
+def _datasets_by_name() -> dict[str, dict]:
+    """moma's datasets, falling back to the bundled descriptors if it is down."""
+    try:
+        return {d["name"]: d for d in list_moma_datasets()}
+    except Exception:
+        return {d["name"]: d for d in list_dataset_files()}
+
+
+_DATASET_BY_NAME = _datasets_by_name()
 
 
 def _dataset_picker(key: str) -> list[str]:
@@ -171,6 +184,10 @@ _PLAN_PRESETS: list[dict] = [
      "task": "Convert \"Find my stuff\" into SQL and then convert the SQL to JSON",
      "magic": True,
      "description": "Same request, but the missing SQL-to-JSON step is filled mid-chain by a magic operator."},
+    {"label": "MathE: text to SQL, then next-query recommendations (OK Scenario)",
+     "task": "Write the SQL query that counts how many questions there are for each topic, then recommend the next queries I could run after it",
+     "datasets": ["MathE"],
+     "description": "Chains the Text to SQL pattern (in-dataset-discovery) into Recommend next queries (query-recommender): the generated SQL feeds the recommender's current_query. Needs the catalogue from moma-project-mgt's `make seed-catalog`."},
     {"label": "MathE test recommendation + explain answers (OK Scenario)",
      "task": "Recommend MathE questions for a good student in linear algebra, then explain the answers to those questions",
      "magic": True,
