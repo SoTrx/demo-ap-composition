@@ -57,6 +57,10 @@ graph TD
   `allow_magic_operator: true`: a step no catalogued AP covers — or the whole task —
   becomes a generic LLM-backed `Magic_Operator` (purple in the graph), whose
   generated `instruction` is returned as an instantiation parameter.
+- **Verbose plan** (ap-management ≥ v1.11.0). The demo sends `verbose: true`: by
+  default `/plan` returns only `{ap, state}`, and the matchmaker's reasoning, the
+  datasets, the magic-operator flag and the instantiation parameters come back
+  under `verbose_plan`. The reasoning is shown under the plan graph.
 
 **Known limitations** (upstream, not in this demo):
 

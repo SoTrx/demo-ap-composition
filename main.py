@@ -459,6 +459,9 @@ def _render_plan_result(result: dict) -> None:
     else:
         st.json(ap_data)
 
+    if result.get("reasoning"):
+        st.markdown(f"**Why these APs** — {result['reasoning']}")
+
     datasets = result.get("datasets") or []
     if datasets:
         st.markdown("**Planned against** — the AP holds no dataset nodes; it is only "

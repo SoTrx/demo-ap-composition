@@ -102,13 +102,15 @@ async def plan_ap(
     dataset_ids: list[str] | None = None,
     allow_magic_operator: bool = False,
 ) -> dict:
-    """Call ``/plan``. Returns ``{"ap", "instantiation_parameters", "datasets",
-    "used_magic_operator"}`` as plain JSON-shaped values."""
+    """Call ``/plan`` in verbose mode. Returns ``{"ap", "reasoning",
+    "instantiation_parameters", "datasets", "used_magic_operator"}`` as plain
+    JSON-shaped values."""
     client = ApManagementClient(_create_adapter(AP_MANAGEMENT_SERVICE_URL))
     payload = PlanPayload(
         task=task,
         dataset_ids=list(dataset_ids or []),
         allow_magic_operator=allow_magic_operator,
+        verbose=True,
     )
     try:
         response = await client.api.v1.aps.plan.post(payload)
@@ -117,15 +119,21 @@ async def plan_ap(
         raise
     if not response:
         return {}
+    # The details the UI shows live under verbose_plan. An older ap-management
+    # ignores `verbose` and sends none: fail here rather than run with empty inputs.
+    verbose = response.verbose_plan
+    if verbose is None:
+        raise RuntimeError("ap-management >= v1.11.0 required: /plan sent no verbose_plan")
     return {
         "ap": _ap_model_to_dict(response.ap) if response.ap else {},
+        "reasoning": verbose.reasoning or "",
         "instantiation_parameters": _suggested_parameters_to_list(
-            response.instantiation_parameters),
+            verbose.instantiation_parameters),
         "datasets": [
             {"id": d.id, "name": d.name, "kinds": d.kinds or []}
-            for d in (response.datasets or [])
+            for d in (verbose.datasets or [])
         ],
-        "used_magic_operator": bool(response.used_magic_operator),
+        "used_magic_operator": bool(verbose.used_magic_operator),
     }
 
 

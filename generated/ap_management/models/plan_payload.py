@@ -11,6 +11,8 @@ class PlanPayload(AdditionalDataHolder, Parsable):
 
     # Allow steps no catalogued AP covers to be filled by a generic LLM-backed 'magic' operator, instead of failing with 404. Off by default.
     allow_magic_operator: Optional[bool] = False
+    # Also return `verbose_plan`: the matchmaker's reasoning, the composed steps and the suggested parameters with their types. Off by default: the plan itself is only `ap` and `state`.
+    verbose: Optional[bool] = False
     # IDs of the datasets the plan must run against, as returned by cross-dataset-discovery. Their types constrain which operators can apply and ground the suggested instantiation parameters. The planned AP contains no dataset nodes; it is only guaranteed to be compatible with them.
     dataset_ids: Optional[list[str]] = None
     # The natural-language task to plan an AP for.
@@ -36,6 +38,7 @@ class PlanPayload(AdditionalDataHolder, Parsable):
             "allow_magic_operator": lambda n : setattr(self, 'allow_magic_operator', n.get_bool_value()),
             "dataset_ids": lambda n : setattr(self, 'dataset_ids', n.get_collection_of_primitive_values(str)),
             "task": lambda n : setattr(self, 'task', n.get_str_value()),
+            "verbose": lambda n : setattr(self, 'verbose', n.get_bool_value()),
         }
         return fields
     
@@ -50,6 +53,7 @@ class PlanPayload(AdditionalDataHolder, Parsable):
         writer.write_bool_value("allow_magic_operator", self.allow_magic_operator)
         writer.write_collection_of_primitive_values("dataset_ids", self.dataset_ids)
         writer.write_str_value("task", self.task)
+        writer.write_bool_value("verbose", self.verbose)
         writer.write_additional_data_value(self.additional_data)
     
 
