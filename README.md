@@ -66,16 +66,20 @@ graph TD
 
 - A planned AP is only *type*-compatible with its datasets: it holds no dataset
   nodes, and the dataset descriptors carry no credentials, so connection
-  parameters (e.g. Text-to-SQL's `parameters.db_info`) can't be suggested.
-  Plan + Execute therefore can't run a dataset-backed plan end to end.
+  parameters (e.g. Text-to-SQL's `parameters.db_info`) can't be suggested. Plan +
+  Execute sends the plan's datasets to the executor instead (see below).
 - Magic-operator plans don't execute yet: the planner names the payload input
   dynamically, whereas the deployed magic operator only accepts the inputs its
   config declares, and ap-executor drops undeclared inputs.
 
 **Execute:**
 
-The **Execute** and **Plan + Execute** tabs POST an AP instance (`{ap, state}`)
-to an [AP Executor](https://github.com/SoTrx/ap-executor), which resolves each
+The **Execute** and **Plan + Execute** tabs POST an AP instance (`{ap, state,
+datasets}`) to an [AP Executor](https://github.com/SoTrx/ap-executor). Plan +
+Execute fills `datasets` with the datasets the plan was made for; in Execute, add
+it to the pasted instance. From ap-executor v1.5.0, an operator that needs a
+database connection (Text to SQL's `db_info`) gets it from that dataset, with the
+executor's own credentials. The executor resolves each
 operator to a microservice via Consul and orchestrates the run with Dapr
 Workflow. There is no in-app fallback: both tabs disable their run button, with a
 notice, until `AP_EXECUTOR_EXECUTE_URL` is set to a reachable executor (see

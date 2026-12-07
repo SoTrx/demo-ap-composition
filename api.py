@@ -151,23 +151,27 @@ def _kiota_model_to_dict(model) -> dict:
     return json.loads(writer.get_serialized_content() or "{}")
 
 
-def _build_ap_instance(ap_data: dict, state: dict) -> ExecutorApInstance:
+def _build_ap_instance(ap_data: dict, state: dict, datasets: list[str] | None) -> ExecutorApInstance:
     payload = {k: v for k, v in ap_data.items() if k != "$schema"}
     instance = ExecutorApInstance()
     instance.ap = ExecutorAnalyticalPattern(payload)
-    instance.additional_data = {"state": state or {}}
+    instance.additional_data = {"state": state or {}, "datasets": list(datasets or [])}
     return instance
 
 
-async def execute_ap(ap_data: dict, state: dict) -> dict:
+async def execute_ap(ap_data: dict, state: dict, datasets: list[str] | None = None) -> dict:
     """Run an AP on the real ap-executor service.
+
+    ``datasets`` are the moma ids of the datasets the AP runs against. The
+    executor (>= v1.5.0) gives their database connection to the operators that
+    need one, such as Text to SQL's ``db_info``.
 
     Tries the synchronous endpoint first; on its 504 ("still running") falls back
     to dispatching an async task and polling until it settles. Returns an
     ``ExecutionResult``-shaped dict.
     """
     client = ApExecutorClient(_create_adapter(AP_EXECUTOR_SERVICE_URL))
-    instance = _build_ap_instance(ap_data, state)
+    instance = _build_ap_instance(ap_data, state, datasets)
 
     # Pin every call to AP_EXECUTOR_EXECUTE_URL (and paths derived from it) rather
     # than Kiota's built-in route template, so a gateway path prefix Just Works.

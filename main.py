@@ -661,7 +661,8 @@ with tab_execute:
                      disabled=not EXECUTION_ENABLED):
             try:
                 with st.spinner("Executing on ap-executor…"):
-                    exec_result = asyncio.run(execute_ap(exec_ap_data, exec_state))
+                    exec_result = asyncio.run(execute_ap(
+                        exec_ap_data, exec_state, parsed.get("datasets")))
                 _render_execution_result(exec_ap_data, exec_result, exec_state)
             except ErrorResponse as exc:
                 st.warning(f"Execution impossible: {_err_detail(exc)}")
@@ -733,7 +734,9 @@ with tab_planexec:
                         "Without it the run fails to resolve the operator.")
 
                 with st.spinner("Executing on ap-executor…"):
-                    pe_result = asyncio.run(execute_ap(pe_ap_data, pe_state))
+                    pe_result = asyncio.run(execute_ap(
+                        pe_ap_data, pe_state,
+                        [d["id"] for d in plan_result.get("datasets") or []]))
                 _render_execution_result(pe_ap_data, pe_result, pe_state)
         except ErrorResponse as exc:
             st.warning(f"Plan + execute impossible: {_err_detail(exc)}")
