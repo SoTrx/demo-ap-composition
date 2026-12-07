@@ -3,6 +3,7 @@
     "label": "text to sql + explain on mathe",
     "description": "Translate a natural-language question into SQL against the MathE database, then return ProvSQL provenance for that query.",
     "nl": "List the topics where a student answered incorrectly at question level 4.",
+    "datasets": ["MathE"],
     "instance": {
       "ap": {
         "$schema": "https://raw.githubusercontent.com/datagems-eosc/moma-management/refs/tags/v2.9.0/moma_management/domain/schema/moma.schema.json",
@@ -230,6 +231,90 @@
               "db_schema": "mathe"
             }
           }
+        }
+      }
+    }
+  },
+  {
+    "label": "MathE multiple-choice questions + explanation",
+    "description": "Test Recommendation (math-mcq-recommender) picks MathE multiple-choice questions; no catalogued AP explains them, so a magic operator (an LLM) is chained after it to give each correct answer and why. Needs the magic operator enabled.",
+    "nl": "Recommend multiple-choice questions on the topic Differentiation, subtopic Derivatives, then explain each of them",
+    "magic": true,
+    "datasets": [],
+    "instance": {
+      "ap": {
+        "$schema": "https://raw.githubusercontent.com/datagems-eosc/moma-management/refs/tags/v2.3.0/moma_management/domain/schema/moma.schema.json",
+        "nodes": [
+          {
+            "id": "c4000000-0000-4000-8000-000000000001",
+            "labels": ["Analytical_Pattern"],
+            "properties": {
+              "name": "MathE MCQ recommendation, then explanation",
+              "description": "Recommends MathE multiple-choice questions, then has an LLM explain them.",
+              "process": "recommendation",
+              "publishedDate": "2026-12-07"
+            }
+          },
+          {
+            "id": "c4000000-0000-4000-8000-000000000002",
+            "labels": ["Test_Recommendation_Operator", "Operator"],
+            "properties": {
+              "name": "Test Recommendation",
+              "description": "Creates a MathE learning session and returns its first batch of multiple-choice questions.",
+              "step": 1,
+              "inputs": [
+                {"name": "topic", "type": "string", "required": true, "default": ""},
+                {"name": "subtopic", "type": "string", "required": true, "default": ""}
+              ],
+              "outputs": [
+                {"name": "batch", "type": "object", "required": true, "default": null}
+              ]
+            }
+          },
+          {
+            "id": "c4000000-0000-4000-8000-000000000003",
+            "labels": ["ResultType", "object"],
+            "properties": {"name": "batch"}
+          },
+          {
+            "id": "c4000000-0000-4000-8000-000000000004",
+            "labels": ["Magic_Operator", "Operator"],
+            "properties": {
+              "name": "Magic Operator",
+              "description": "Explains each recommended question: the correct option and a step-by-step justification.",
+              "step": 2,
+              "inputs": [
+                {"name": "instruction", "type": "string", "required": true, "default": "", "wiring": "parameter"},
+                {"name": "batch", "type": "object", "required": true, "default": null}
+              ],
+              "outputs": [
+                {"name": "response", "type": "string", "required": true, "default": ""}
+              ]
+            }
+          }
+        ],
+        "edges": [
+          {"from": "c4000000-0000-4000-8000-000000000001", "to": "c4000000-0000-4000-8000-000000000002", "labels": ["consist_of"]},
+          {"from": "c4000000-0000-4000-8000-000000000001", "to": "c4000000-0000-4000-8000-000000000004", "labels": ["consist_of"]},
+          {
+            "from": "c4000000-0000-4000-8000-000000000002",
+            "to": "c4000000-0000-4000-8000-000000000003",
+            "labels": ["output"],
+            "properties": {"mapping": {"to['batch']": "from['outputs']['batch']"}}
+          },
+          {
+            "from": "c4000000-0000-4000-8000-000000000003",
+            "to": "c4000000-0000-4000-8000-000000000004",
+            "labels": ["input"],
+            "properties": {"mapping": {"to['inputs']['batch']": "from['batch']"}}
+          },
+          {"from": "c4000000-0000-4000-8000-000000000004", "to": "c4000000-0000-4000-8000-000000000002", "labels": ["follows"], "properties": {}}
+        ]
+      },
+      "state": {
+        "c4000000-0000-4000-8000-000000000002": {"topic": "Differentiation", "subtopic": "Derivatives"},
+        "c4000000-0000-4000-8000-000000000004": {
+          "instruction": "For each of these multiple-choice questions, give the correct option and a short step-by-step explanation of why it is correct and why the others are not. Ignore the 'I don't know' option."
         }
       }
     }

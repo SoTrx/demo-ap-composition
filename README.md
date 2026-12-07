@@ -132,10 +132,12 @@ For a plain executor on the stock route, `export AP_EXECUTOR_SERVICE_URL=http://
 also sets `AP_EXECUTOR_EXECUTE_URL` to `…/api/v1/aps/execute` — but the tabs
 check `AP_EXECUTOR_EXECUTE_URL` specifically, so set that one to be sure.
 
-The **Execute** tab ships one preset — *text to sql + explain on mathe*, a
-Text-to-SQL → ProvSQL instance in `presets/execute_presets.json` — and you can
-paste/edit any instance by hand. **Plan + Execute** offers the same preset as a
-natural-language task.
+The **Execute** tab ships two presets in `presets/execute_presets.json`:
+*text to sql + explain on mathe* (Text-to-SQL → ProvSQL) and *MathE
+multiple-choice questions + explanation* (Test Recommendation → Magic Operator).
+You can also paste/edit any instance by hand. **Plan + Execute** offers the same
+presets as natural-language tasks, and a preset also sets the datasets and the
+🪄 magic toggle it needs.
 
 ---
 

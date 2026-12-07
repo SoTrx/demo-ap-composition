@@ -189,9 +189,9 @@ _PLAN_PRESETS: list[dict] = [
      "datasets": ["MathE"],
      "description": "Chains the Text to SQL pattern (in-dataset-discovery) into Recommend next queries (query-recommender): the generated SQL feeds the recommender's current_query. Needs the catalogue from moma-project-mgt's `make seed-catalog`."},
     {"label": "MathE test recommendation + explain answers (OK Scenario)",
-     "task": "Recommend MathE questions for a good student in linear algebra, then explain the answers to those questions",
+     "task": "Recommend multiple-choice questions on the topic Differentiation, subtopic Derivatives, then explain each of them",
      "magic": True,
-     "description": "The Test Recommendation operator picks MCQs for the student's level and topic; no catalogued AP explains answers, so a magic operator is chained after it to justify each correct answer."},
+     "description": "The Test Recommendation operator picks MCQs for a MathE topic and subtopic (the catalogue only has Differentiation/Derivatives and Fundamental Mathematics); no catalogued AP explains answers, so a magic operator is chained after it to justify each correct answer. Needs the catalogue from moma-project-mgt's `make seed-catalog`."},
 ]
 _PLAN_PRESET_LABELS = [_PLAN_PRESET_PLACEHOLDER] + [p["label"] for p in _PLAN_PRESETS]
 _PLAN_PRESET_MAP = {p["label"]: p for p in _PLAN_PRESETS}
@@ -225,6 +225,9 @@ def _apply_planexec_preset() -> None:
     preset = _EXEC_PRESET_MAP.get(st.session_state.get("planexec_preset"))
     if preset:
         st.session_state["planexec_task"] = preset["nl"]
+        st.session_state["planexec_datasets"] = [
+            n for n in preset.get("datasets", []) if n in _DATASET_BY_NAME]
+        st.session_state["planexec_magic"] = preset.get("magic", False)
 
 
 def _seed_state_from_params(ap_data: dict | None, params: list | None) -> dict:
@@ -427,7 +430,16 @@ def _render_execution_result(ap_data: dict, exec_result: dict, state: dict | Non
         st.markdown("**Final result**")
         for o in terminals:
             res = results_by_id[o["id"]]
-            (st.json if isinstance(res, (dict, list)) else st.write)(res)
+            if isinstance(res, dict) and any(isinstance(v, str) and "\n" in v for v in res.values()):
+                # Long text (an LLM's explanation) is unreadable as an escaped JSON string.
+                for name, value in res.items():
+                    if isinstance(value, str):
+                        st.markdown(f"_{name}_")
+                        st.markdown(value)
+                    else:
+                        st.json({name: value})
+            else:
+                (st.json if isinstance(res, (dict, list)) else st.write)(res)
 
     if operators:
         st.table([
@@ -723,15 +735,12 @@ with tab_planexec:
                 _render_plan_result(plan_result)
 
                 if plan_result.get("used_magic_operator"):
-                    # Planning a magic operator and being able to run it are two
-                    # different things: the executor resolves it in Consul by
-                    # slugifying its node name, so a "magic-operator" service must be
-                    # registered there. Say so before the run rather than after it fails.
-                    st.warning(
-                        "This plan contains a 🪄 magic operator. Executing it requires a "
-                        "`magic-operator` service registered with the executor, declaring "
-                        "an `instruction` input and the payload input shown above. "
-                        "Without it the run fails to resolve the operator.")
+                    # The executor resolves the magic step in Consul by slugifying its
+                    # node name, so a "magic-operator" service must be registered there.
+                    st.caption(
+                        "🪄 The magic operator step runs on the `magic-operator` service "
+                        "registered with the executor (an LLM call, so its wording varies "
+                        "between runs). Without that service the run fails to resolve it.")
 
                 with st.spinner("Executing on ap-executor…"):
                     pe_result = asyncio.run(execute_ap(
