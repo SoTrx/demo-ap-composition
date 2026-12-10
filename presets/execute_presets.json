@@ -14,7 +14,7 @@
               "Analytical_Pattern"
             ],
             "properties": {
-              "name": "Ask MathE with a real text-to-sql, then explain the answer",
+              "name": "Ask MathE, then explain the answer",
               "description": "Translates a natural-language question into SQL, then returns ProvSQL provenance for that query over the MathE database.",
               "process": "query",
               "publishedDate": "2026-09-01"
@@ -28,7 +28,7 @@
             ],
             "properties": {
               "name": "Text to SQL",
-              "description": "Translates a natural-language question into a SQL query, against the schema it reflects from parameters.db_info.",
+              "description": "Translates a natural-language question into one PostgreSQL SELECT query over the schema of the RelationalDatabase it is given.",
               "step": 1,
               "inputs": [
                 {
@@ -37,8 +37,8 @@
                   "required": true
                 },
                 {
-                  "name": "parameters",
-                  "type": "object",
+                  "name": "db",
+                  "type": "RelationalDatabase",
                   "required": true
                 }
               ],
@@ -108,7 +108,8 @@
             ],
             "properties": {
               "name": "mathe",
-              "description": "The MathE database"
+              "description": "The MathE database",
+              "schema": "mathe"
             }
           },
           {
@@ -183,30 +184,16 @@
           },
           {
             "from": "b1d4e2a0-0000-4000-8000-000000000003",
-            "to": "b1d4e2a0-0000-4000-8000-000000000002",
+            "to": "b1d4e2a0-0000-4000-8000-000000000007",
             "labels": [
               "input"
             ]
           },
           {
             "from": "b1d4e2a0-0000-4000-8000-000000000003",
-            "to": "b1d4e2a0-0000-4000-8000-000000000004",
+            "to": "b1d4e2a0-0000-4000-8000-000000000002",
             "labels": [
-              "containedIn"
-            ]
-          },
-          {
-            "from": "b1d4e2a0-0000-4000-8000-000000000003",
-            "to": "b1d4e2a0-0000-4000-8000-000000000005",
-            "labels": [
-              "containedIn"
-            ]
-          },
-          {
-            "from": "b1d4e2a0-0000-4000-8000-000000000003",
-            "to": "b1d4e2a0-0000-4000-8000-000000000006",
-            "labels": [
-              "containedIn"
+              "input"
             ]
           },
           {
@@ -215,22 +202,33 @@
             "labels": [
               "follows"
             ]
+          },
+          {
+            "from": "b1d4e2a0-0000-4000-8000-000000000004",
+            "to": "b1d4e2a0-0000-4000-8000-000000000003",
+            "labels": [
+              "containedIn"
+            ]
+          },
+          {
+            "from": "b1d4e2a0-0000-4000-8000-000000000005",
+            "to": "b1d4e2a0-0000-4000-8000-000000000003",
+            "labels": [
+              "containedIn"
+            ]
+          },
+          {
+            "from": "b1d4e2a0-0000-4000-8000-000000000006",
+            "to": "b1d4e2a0-0000-4000-8000-000000000003",
+            "labels": [
+              "containedIn"
+            ]
           }
         ]
       },
       "state": {
         "b1d4e2a0-0000-4000-8000-000000000007": {
-          "question": "List the topics where a student answered incorrectly at question level 4.",
-          "parameters": {
-            "db_info": {
-              "db_host": "postgres.shared.svc.cluster.local",
-              "db_port": 5432,
-              "db_database": "mathe",
-              "db_username": "provdemo",
-              "db_pass": "provdemo",
-              "db_schema": "mathe"
-            }
-          }
+          "question": "List the topics where a student answered incorrectly at question level 4."
         }
       }
     }

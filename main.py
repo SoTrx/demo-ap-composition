@@ -187,7 +187,7 @@ _PLAN_PRESETS: list[dict] = [
     {"label": "MathE: text to SQL, then next-query recommendations (OK Scenario)",
      "task": "Write the SQL query that counts how many questions there are for each topic, then recommend the next queries I could run after it",
      "datasets": ["MathE"],
-     "description": "Chains the Text to SQL pattern (in-dataset-discovery) into Recommend next queries (query-recommender): the generated SQL feeds the recommender's current_query. Needs the catalogue from moma-project-mgt's `make seed-catalog`."},
+     "description": "Chains the Text to SQL pattern (the text-to-sql operator) into Recommend next queries (query-recommender): the generated SQL feeds the recommender's current_query. Needs the catalogue from moma-project-mgt's `make seed-catalog`."},
     {"label": "MathE test recommendation + explain answers (OK Scenario)",
      "task": "Recommend multiple-choice questions on the topic Differentiation, subtopic Derivatives, then explain each of them",
      "magic": True,
@@ -673,8 +673,7 @@ with tab_execute:
                      disabled=not EXECUTION_ENABLED):
             try:
                 with st.spinner("Executing on ap-executor…"):
-                    exec_result = asyncio.run(execute_ap(
-                        exec_ap_data, exec_state, parsed.get("datasets")))
+                    exec_result = asyncio.run(execute_ap(exec_ap_data, exec_state))
                 _render_execution_result(exec_ap_data, exec_result, exec_state)
             except ErrorResponse as exc:
                 st.warning(f"Execution impossible: {_err_detail(exc)}")
@@ -743,9 +742,7 @@ with tab_planexec:
                         "between runs). Without that service the run fails to resolve it.")
 
                 with st.spinner("Executing on ap-executor…"):
-                    pe_result = asyncio.run(execute_ap(
-                        pe_ap_data, pe_state,
-                        [d["id"] for d in plan_result.get("datasets") or []]))
+                    pe_result = asyncio.run(execute_ap(pe_ap_data, pe_state))
                 _render_execution_result(pe_ap_data, pe_result, pe_state)
         except ErrorResponse as exc:
             st.warning(f"Plan + execute impossible: {_err_detail(exc)}")
